@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Salarios Docentes Universitarios — Comparación Internacional</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500&display=swap');
+
+  :root {
+    --bg: #0f0f0f;
+    --surface: #1a1a1a;
+    --border: #2a2a2a;
+    --accent: #e8c547;
+    --accent2: #e84747;
+    --text: #e8e8e8;
+    --text-dim: #888;
+    --ar-color: #e84747;
+    --oecd-avg: #e8c547;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-weight: 300;
+    min-height: 100vh;
+    padding: 40px 32px;
+  }
+
+  .header {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 28px;
+    margin-bottom: 36px;
+  }
+
+  .eyebrow {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 12px;
+  }
+
+  h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(22px, 4vw, 36px);
+    font-weight: 900;
+    line-height: 1.1;
+    color: var(--text);
+    max-width: 700px;
+  }
+
+  h1 span { color: var(--accent); }
+
+  .subtitle {
+    margin-top: 10px;
+    font-size: 13px;
+    color: var(--text-dim);
+    max-width: 600px;
+    line-height: 1.6;
+  }
+
+  .tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 28px;
+  }
+
+  .tab {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 8px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .tab.active {
+    background: var(--accent);
+    color: #000;
+    border-color: var(--accent);
+    font-weight: 500;
+  }
+
+  .chart-container {
+    position: relative;
+  }
+
+  .chart-wrap {
+    display: none;
+  }
+  .chart-wrap.active { display: block; }
+
+  .bar-chart {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .bar-row {
+    display: grid;
+    grid-template-columns: 160px 1fr 90px;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .country-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    text-align: right;
+    color: var(--text-dim);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .country-label.argentina {
+    color: var(--ar-color);
+    font-weight: 500;
+  }
+
+  .bar-track {
+    height: 24px;
+    background: var(--surface);
+    border-radius: 2px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+    background: #3a3a3a;
+    position: relative;
+  }
+
+  .bar-fill.argentina {
+    background: var(--ar-color);
+  }
+
+  .bar-fill.oecd-avg {
+    background: var(--oecd-avg);
+  }
+
+  .bar-fill.highlight {
+    background: #5a7a9a;
+  }
+
+  /* Reference line for OECD avg */
+  .bar-track .ref-line {
+    position: absolute;
+    top: 0;
+    height: 100%;
+    width: 2px;
+    background: rgba(232, 197, 71, 0.4);
+    z-index: 5;
+  }
+
+  .bar-value {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+    white-space: nowrap;
+  }
+
+  .bar-value.argentina { color: var(--ar-color); font-weight: 500; }
+  .bar-value.oecd-avg { color: var(--oecd-avg); font-weight: 500; }
+
+  .section-divider {
+    height: 1px;
+    background: var(--border);
+    margin: 6px 0 6px 172px;
+  }
+
+  .section-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: #555;
+    text-align: right;
+    padding-right: 0;
+    padding-bottom: 2px;
+    grid-column: 1;
+  }
+
+  .callout {
+    margin-top: 36px;
+    padding: 20px 24px;
+    border-left: 3px solid var(--ar-color);
+    background: rgba(232,71,71,0.06);
+  }
+
+  .callout-number {
+    font-family: 'Playfair Display', serif;
+    font-size: 42px;
+    font-weight: 900;
+    color: var(--ar-color);
+    line-height: 1;
+  }
+
+  .callout-label {
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-top: 6px;
+    line-height: 1.5;
+  }
+
+  .callouts-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-top: 36px;
+  }
+
+  .legend {
+    display: flex;
+    gap: 20px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    color: var(--text-dim);
+    text-transform: uppercase;
+  }
+
+  .legend-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  .footnote {
+    margin-top: 32px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    font-size: 10px;
+    color: #555;
+    line-height: 1.7;
+  }
+
+  .footnote strong { color: #777; }
+
+  @media (max-width: 600px) {
+    body { padding: 24px 16px; }
+    .bar-row { grid-template-columns: 110px 1fr 70px; gap: 8px; }
+    .callouts-grid { grid-template-columns: 1fr; }
+    .country-label { font-size: 9px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="eyebrow">Educación Superior · Comparación Internacional · 2023–2026</div>
+  <h1>Salarios del personal académico universitario:<br><span>Argentina en perspectiva internacional</span></h1>
+  <p class="subtitle">Salario anual bruto en dólares de personal académico de dedicación exclusiva en instituciones públicas. Datos internacionales: EAG–OCDE 2025 (en USD PPA, año de referencia 2023). Argentina: escalafón nacional marzo 2026, convertido al tipo de cambio oficial (ARS 1.355/USD), ×13 cuotas.</p>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('junior')">Junior</button>
+  <button class="tab" onclick="switchTab('intermedio')">Intermedio</button>
+  <button class="tab" onclick="switchTab('senior')">Senior</button>
+</div>
+
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot" style="background:#e84747"></div>Argentina (mar 2026)</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#e8c547"></div>Promedio OCDE</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#5a7a9a"></div>País de referencia</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#3a3a3a"></div>Otros países</div>
+</div>
+
+<!-- JUNIOR TAB -->
+<div class="chart-wrap active" id="tab-junior">
+  <div class="bar-chart" id="chart-junior"></div>
+  <div class="callouts-grid">
+    <div class="callout">
+      <div class="callout-number">USD 12.002</div>
+      <div class="callout-label">Salario anual Argentina — JTP exclusivo sin antigüedad (mar 2026, TC oficial)</div>
+    </div>
+    <div class="callout">
+      <div class="callout-number">19%</div>
+      <div class="callout-label">del promedio OCDE — por cada USD que gana un académico junior promedio en la OCDE, el argentino gana menos de 20 centavos</div>
+    </div>
+    <div class="callout">
+      <div class="callout-number">6,6×</div>
+      <div class="callout-label">veces más gana un académico junior en EE.UU. que un JTP en Argentina</div>
+    </div>
+  </div>
+</div>
+
+<!-- INTERMEDIO TAB -->
+<div class="chart-wrap" id="tab-intermedio">
+  <div class="bar-chart" id="chart-intermedio"></div>
+  <div class="callouts-grid">
+    <div class="callout">
+      <div class="callout-number">USD 18.629</div>
+      <div class="callout-label">Salario anual Argentina — Adjunto exclusivo 12 años de antigüedad (mar 2026, TC oficial)</div>
+    </div>
+    <div class="callout">
+      <div class="callout-number">25%</div>
+      <div class="callout-label">del promedio OCDE — 3 de cada 4 dólares del salario internacional equivalente no están en el bolsillo del docente argentino</div>
+    </div>
+    <div class="callout">
+      <div class="callout-number">5,2×</div>
+      <div class="callout-label">veces más gana un académico intermedio en EE.UU. que un Adjunto en Argentina</div>
+    </div>
+  </div>
+</div>
+
+<!-- SENIOR TAB -->
+<div class="chart-wrap" id="tab-senior">
+  <div class="bar-chart" id="chart-senior"></div>
+  <div class="callouts-grid">
+    <div class="callout">
+      <div class="callout-number">USD 32.843</div>
+      <div class="callout-label">Salario anual Argentina — Titular exclusivo antigüedad máxima (mar 2026, TC oficial)</div>
+    </div>
+    <div class="callout">
+      <div class="callout-number">30%</div>
+      <div class="callout-label">del promedio OCDE — incluso en el tope del escalafón, el salario equivale a menos de un tercio del promedio internacional</div>
+    </div>
+    <div class="callout">
+      <div class="callout-number">4,1×</div>
+      <div class="callout-label">veces más gana un académico senior en EE.UU. que un Titular con antigüedad máxima en Argentina</div>
+    </div>
+  </div>
+</div>
+
+<div class="footnote">
+  <strong>Fuentes:</strong> OCDE, Education at a Glance 2025, Tabla D7.1 (salarios reales anuales de personal académico en instituciones públicas de nivel terciario, en USD equivalentes convertidos con PPP de consumo privado, año de referencia 2023). Argentina: Escalafón Docente Universitario Nacional, marzo 2026 (AGDUBA/CONADU), convertido al tipo de cambio oficial BNA de marzo 2026 (ARS 1.355/USD), multiplicado por 13 cuotas (12 meses + SAC). No incluye suplemento por título doctoral. Argentina no reporta datos a la OCDE para la Tabla D7; la comparación es elaboración propia. · <strong>Correspondencia de tramos:</strong> Junior = JTP exclusivo sin antigüedad; Intermedio = Adjunto exclusivo 12 años; Senior = Titular exclusivo 24 años (antigüedad máxima). · <strong>Países seleccionados:</strong> con datos disponibles en Tabla D7.1 para nivel bachelor's/master's/doctoral.
+</div>
+
+<script>
+const data = {
+  junior: [
+    { name: 'Estados Unidos', value: 78740, type: 'highlight' },
+    { name: 'Israel', value: 71434, type: 'normal' },
+    { name: 'Promedio OCDE', value: 61958, type: 'oecd-avg' },
+    { name: 'España', value: 57654, type: 'normal' },
+    { name: 'Francia', value: 76970, type: 'normal' },
+    { name: 'Finlandia', value: 52128, type: 'normal' },
+    { name: 'Portugal', value: 38769, type: 'normal' },
+    { name: 'Lituania', value: 23684, type: 'normal' },
+    { name: 'Rep. Eslovaca', value: 34590, type: 'normal' },
+    { name: 'Colombia', value: null, type: 'normal' },
+    { name: '— — —', value: null, type: 'divider' },
+    { name: 'Argentina', value: 12002, type: 'argentina' },
+  ],
+  intermedio: [
+    { name: 'Estados Unidos', value: 95934, type: 'highlight' },
+    { name: 'Israel', value: 95528, type: 'normal' },
+    { name: 'Francia', value: 79033, type: 'normal' },
+    { name: 'Promedio OCDE', value: 73682, type: 'oecd-avg' },
+    { name: 'España', value: 69735, type: 'normal' },
+    { name: 'Finlandia', value: 64214, type: 'normal' },
+    { name: 'Portugal', value: 47845, type: 'normal' },
+    { name: 'Rep. Eslovaca', value: 48435, type: 'normal' },
+    { name: 'Lituania', value: 34060, type: 'normal' },
+    { name: '— — —', value: null, type: 'divider' },
+    { name: 'Argentina', value: 18629, type: 'argentina' },
+  ],
+  senior: [
+    { name: 'Israel', value: 146076, type: 'normal' },
+    { name: 'Estados Unidos', value: 135344, type: 'highlight' },
+    { name: 'Francia', value: 107628, type: 'normal' },
+    { name: 'Promedio OCDE', value: 108255, type: 'oecd-avg' },
+    { name: 'España', value: 101152, type: 'normal' },
+    { name: 'Finlandia', value: 101908, type: 'normal' },
+    { name: 'Portugal', value: 73549, type: 'normal' },
+    { name: 'Rep. Eslovaca', value: 67538, type: 'normal' },
+    { name: 'Lituania', value: 49146, type: 'normal' },
+    { name: '— — —', value: null, type: 'divider' },
+    { name: 'Argentina', value: 32843, type: 'argentina' },
+  ]
+};
+
+function fmt(v) {
+  if (!v) return '—';
+  return 'USD ' + v.toLocaleString('es-AR');
+}
+
+function buildChart(tab) {
+  const rows = data[tab];
+  const maxVal = Math.max(...rows.filter(r => r.value).map(r => r.value)) * 1.05;
+  const container = document.getElementById('chart-' + tab);
+  container.innerHTML = '';
+
+  // Find OECD avg value for reference line
+  const oecdAvg = rows.find(r => r.type === 'oecd-avg')?.value || 0;
+  const oecdPct = (oecdAvg / maxVal) * 100;
+
+  rows.forEach(row => {
+    if (row.type === 'divider') {
+      const div = document.createElement('div');
+      div.className = 'section-divider';
+      container.appendChild(div);
+      return;
+    }
+
+    const rowEl = document.createElement('div');
+    rowEl.className = 'bar-row';
+
+    const label = document.createElement('div');
+    label.className = 'country-label' + (row.type === 'argentina' ? ' argentina' : '');
+    label.textContent = row.name;
+
+    const track = document.createElement('div');
+    track.className = 'bar-track';
+
+    if (row.value) {
+      // Reference line for OECD avg (shown on all bars)
+      if (row.type !== 'oecd-avg') {
+        const refLine = document.createElement('div');
+        refLine.className = 'ref-line';
+        refLine.style.left = oecdPct + '%';
+        track.appendChild(refLine);
+      }
+
+      const fill = document.createElement('div');
+      fill.className = 'bar-fill ' + row.type;
+      fill.style.width = '0%';
+      track.appendChild(fill);
+      setTimeout(() => {
+        fill.style.width = ((row.value / maxVal) * 100) + '%';
+      }, 100);
+    }
+
+    const valEl = document.createElement('div');
+    valEl.className = 'bar-value' + (row.type === 'argentina' ? ' argentina' : row.type === 'oecd-avg' ? ' oecd-avg' : '');
+    valEl.textContent = fmt(row.value);
+
+    rowEl.appendChild(label);
+    rowEl.appendChild(track);
+    rowEl.appendChild(valEl);
+    container.appendChild(rowEl);
+  });
+}
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.chart-wrap').forEach(c => c.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('tab-' + tab).classList.add('active');
+  buildChart(tab);
+}
+
+// Build all charts on load
+buildChart('junior');
+buildChart('intermedio');
+buildChart('senior');
+</script>
+</body>
+</html>
